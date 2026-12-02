@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#0b1324">
 <title>Análisis NFL 2026</title>
 <link rel="icon" href="https://raw.githubusercontent.com/nflverse/nflverse-pbp/master/NFL.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Análisis NFL">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -54,6 +58,11 @@ nav.tabs a:hover{color:var(--text)}
 .weekpick button:hover{background:var(--card2);color:var(--text)}
 .weekpick select{background:transparent;border:0;font-weight:700;padding:2px 2px;cursor:pointer;font-family:"Barlow Condensed","Arial Narrow",Inter,system-ui,sans-serif;font-size:18px;letter-spacing:.03em}
 .weekpick select option{background:var(--bg2)}
+.refresh{border:1px solid var(--line);background:var(--card);width:34px;height:34px;border-radius:10px;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+.refresh:hover{color:var(--text);background:var(--card2)}
+.refresh svg{width:17px;height:17px}
+.refresh.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .avatar{width:32px;height:32px;border-radius:50%;background:var(--card2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;overflow:hidden;cursor:pointer}
 .avatar img{width:100%;height:100%;object-fit:cover}
 nav.bottom{display:none}
@@ -244,6 +253,7 @@ footer.ft{max-width:1180px;margin:0 auto;padding:0 16px 30px;color:var(--dim);fo
       <select id="wk"></select>
       <button id="wk-next" aria-label="Semana siguiente">›</button>
     </div>
+    <button class="refresh" id="refresh" title="Actualizar datos" aria-label="Actualizar datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
     <div class="avatar" id="avatar" title=""></div>
   </div></header>
   <main id="view"></main>
@@ -262,7 +272,20 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "1.1.0";
+// Recargar la página: botón y al volver a la app después de un rato (la app de inicio del iPhone no se recarga sola)
+function hardReload(){
+  const b=document.getElementById("refresh"); if(b) b.classList.add("spin");
+  const u=new URL(location.href); u.searchParams.set("r", Date.now().toString(36));
+  location.replace(u.pathname + u.search + u.hash);
+}
+document.getElementById("refresh").addEventListener("click", hardReload);
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > 10*60*1000) hardReload();
+});
+window.addEventListener("pageshow", e => { if (e.persisted) hardReload(); });
 const OWNER = "alonso.osunamaruri@gmail.com";
 const firebaseConfig = /*FIREBASE_CONFIG*/{"apiKey": "AIzaSyDa4NcK2sq_tVBQwzdVTWOuLdaeCUn4DcE", "authDomain": "analisis-nfl-2026.firebaseapp.com", "projectId": "analisis-nfl-2026", "storageBucket": "analisis-nfl-2026.firebasestorage.app", "messagingSenderId": "36062254643", "appId": "1:36062254643:web:47c21f826144ce9919b546"};
 
